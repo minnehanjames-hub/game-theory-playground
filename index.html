@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game Theory Playground (HTML/JS)</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#ffffff; --muted:#6b7280; --accent:#10b981; --soft:#f1f5f9; --border:#e2e8f0;
+    }
+    *{box-sizing:border-box} body{margin:0;font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Inter, sans-serif; background:var(--soft);} 
+    .wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+    h1{margin:0 0 8px;font-size:clamp(24px,4vw,34px);letter-spacing:-.02em}
+    p.lead{color:#334155;margin-top:4px}
+    .row{display:grid;grid-template-columns:1.2fr .8fr;gap:20px}
+    @media (max-width:900px){.row{grid-template-columns:1fr}}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:0 6px 18px rgba(15,23,42,.06)}
+    .card .inner{padding:16px}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    button, .btn{background:#111827;color:#fff;border:none;border-radius:10px;padding:8px 12px;cursor:pointer}
+    button.secondary{background:#e5e7eb;color:#111827}
+    button.ghost{background:transparent;color:#111827;border:1px solid var(--border)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:120px 1fr 1fr;gap:10px}
+    .grid .hdr{font-weight:600;text-align:center}
+    .cell{padding:8px;border:1px solid var(--border);border-radius:12px;background:#fff;display:flex;align-items:center;gap:6px;justify-content:center}
+    .cell.best{background:#ecfeff;border-color:#06b6d4}
+    .cell.eq{background:#ecfdf5;border-color:#10b981}
+    .pair{display:flex;gap:8px;align-items:center}
+    .pair label{font-size:12px;color:var(--muted)}
+    .pair input[type=number]{width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;text-align:center}
+    .inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+    .pill{display:inline-block;background:#e2e8f0;color:#0f172a;border-radius:999px;padding:2px 8px;font-size:12px}
+    .note{padding:10px;border-radius:12px;background:#f8fafc;border:1px solid var(--border);color:#0f172a}
+    .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .kpi{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:10px;font-size:14px}
+    .slider{width:100%}
+    .small{font-size:12px;color:#475569}
+    .badges{display:flex;gap:6px;flex-wrap:wrap}
+    .badge{font-size:11px;background:#f1f5f9;color:#0f172a;border:1px solid var(--border);border-radius:999px;padding:2px 8px}
+    .badge.br{background:#dcfce7;border-color:#86efac}
+    .grid-rps{display:grid;grid-template-columns:120px repeat(3,1fr);gap:10px}
+    .center{text-align:center}
+    .footer{margin-top:18px;color:#64748b;font-size:12px}
+    .labels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .labels input{padding:6px 8px;border:1px solid var(--border);border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Game Theory Playground</h1>
+      <p class="lead">HTML + Vanilla JS. Edit a 2×2 payoff matrix, see best responses, pure & mixed Nash equilibria, and try classic presets.</p>
+    </header>
+
+    <div class="row">
+      <!-- Left: Builder & Analysis -->
+      <section class="card">
+        <div class="inner">
+          <div class="toolbar" id="presetBar"></div>
+
+          <h3 style="margin:14px 0 8px">Payoff Matrix (A,B)</h3>
+          <div class="grid" id="matrixGrid">
+            <div></div>
+            <div class="hdr">B: C1</div>
+            <div class="hdr">B: C2</div>
+            <div class="hdr" style="text-align:left">A: R1</div>
+            <div class="cell" data-cell="0-0"></div>
+            <div class="cell" data-cell="0-1"></div>
+            <div class="hdr" style="text-align:left">A: R2</div>
+            <div class="cell" data-cell="1-0"></div>
+            <div class="cell" data-cell="1-1"></div>
+          </div>
+
+          <div class="labels" style="margin-top:10px">
+            <div><span class="small">R1 label</span><input id="labR1" value="Top"></div>
+            <div><span class="small">R2 label</span><input id="labR2" value="Bottom"></div>
+            <div><span class="small">C1 label</span><input id="labC1" value="Left"></div>
+            <div><span class="small">C2 label</span><input id="labC2" value="Right"></div>
+          </div>
+
+          <div style="margin-top:14px" class="toolbar">
+            <button id="reset" class="secondary">Reset</button>
+            <button id="randomize" class="ghost">Randomize</button>
+          </div>
+
+          <h3 style="margin:18px 0 8px">Analysis</h3>
+          <div id="analysis"></div>
+        </div>
+      </section>
+
+      <!-- Right: Mixer & Learn -->
+      <aside class="card">
+        <div class="inner">
+          <h3 style="margin:0 0 8px">Strategy Mixer</h3>
+          <p class="small">Choose hypothetical mixed strategies and compare expected payoffs.</p>
+          <div>
+            <div class="small">p = P(A plays R1): <span id="pVal">50%</span></div>
+            <input type="range" min="0" max="1" step="0.01" value="0.5" id="pRange" class="slider" />
+          </div>
+          <div>
+            <div class="small">q = P(B plays C1): <span id="qVal">50%</span></div>
+            <input type="range" min="0" max="1" step="0.01" value="0.5" id="qRange" class="slider" />
+          </div>
+          <div class="kpis" style="margin-top:10px">
+            <div class="kpi">E[A|R1] = <b id="ea1">0.00</b></div>
+            <div class="kpi">E[A|R2] = <b id="ea2">0.00</b></div>
+            <div class="kpi">E[B|C1] = <b id="eb1">0.00</b></div>
+            <div class="kpi">E[B|C2] = <b id="eb2">0.00</b></div>
+          </div>
+          <div class="note" style="margin-top:10px">Overall expected: A = <b id="EA">0.00</b>, B = <b id="EB">0.00</b></div>
+
+          <hr style="margin:18px 0;border:none;border-top:1px solid var(--border)" />
+          <h3 style="margin:0 0 8px">Learn</h3>
+          <ul class="small" style="margin:0 0 6px 18px">
+            <li><b>Best response:</b> maximizes a player's payoff given the other's action.</li>
+            <li><b>Pure Nash:</b> both players choose best responses.</li>
+            <li><b>Mixed Nash (2×2):</b> probabilities making opponents indifferent.</li>
+          </ul>
+
+          <div class="note" id="presetNote" style="display:none;margin-top:8px"></div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card" style="margin-top:20px">
+      <div class="inner">
+        <h3 style="margin:0 0 10px">Rock–Paper–Scissors demo (3×3)</h3>
+        <p class="small">Unique equilibrium is fully mixed: each action with probability 1/3.</p>
+        <div class="grid-rps">
+          <div></div>
+          <div class="hdr">Rock</div><div class="hdr">Paper</div><div class="hdr">Scissors</div>
+          <div class="hdr" style="text-align:left">Rock</div>
+          <div class="cell center">(0, 0)</div><div class="cell center">(-1, 1)</div><div class="cell center">(1, -1)</div>
+          <div class="hdr" style="text-align:left">Paper</div>
+          <div class="cell center">(1, -1)</div><div class="cell center">(0, 0)</div><div class="cell center">(-1, 1)</div>
+          <div class="hdr" style="text-align:left">Scissors</div>
+          <div class="cell center">(-1, 1)</div><div class="cell center">(1, -1)</div><div class="cell center">(0, 0)</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">Tip: use negative numbers to model costs/losses. Built with plain HTML/JS.</div>
+  </div>
+
+  <script>
+  // ---------- Utilities ----------
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+
+  // ---------- State ----------
+  let matrix = [
+    [ {A:2, B:2}, {A:0, B:3} ],
+    [ {A:3, B:0}, {A:1, B:1} ],
+  ];
+  let labels = {R1:'Top', R2:'Bottom', C1:'Left', C2:'Right'};
+  let activePreset = '';
+
+  const PRESETS = {
+    pd: {
+      label: "Prisoner's Dilemma",
+      note: "Dominant strategy for both → (Defect, Defect)",
+      m: [ [ {A:-1,B:-1},{A:0,B:-3} ], [ {A:-3,B:0},{A:-2,B:-2} ] ]
+    },
+    bos: {
+      label: "Battle of the Sexes",
+      note: "Two pure NE (Top,Left) & (Bottom,Right) + one mixed.",
+      m: [ [ {A:2,B:1},{A:0,B:0} ], [ {A:0,B:0},{A:1,B:2} ] ]
+    },
+    stag: {
+      label: "Stag Hunt",
+      note: "Risk-dominant vs payoff-dominant tradeoff.",
+      m: [ [ {A:4,B:4},{A:0,B:3} ], [ {A:3,B:0},{A:2,B:2} ] ]
+    },
+    mp: {
+      label: "Matching Pennies (zero-sum)",
+      note: "No pure NE; unique mixed.",
+      m: [ [ {A:1,B:-1},{A:-1,B:1} ], [ {A:-1,B:1},{A:1,B:-1} ] ]
+    }
+  };
+
+  // ---------- DOM refs ----------
+  const presetBar = document.getElementById('presetBar');
+  const matrixGrid = document.getElementById('matrixGrid');
+  const analysis = document.getElementById('analysis');
+  const pRange = document.getElementById('pRange');
+  const qRange = document.getElementById('qRange');
+  const pVal = document.getElementById('pVal');
+  const qVal = document.getElementById('qVal');
+  const ea1 = document.getElementById('ea1');
+  const ea2 = document.getElementById('ea2');
+  const eb1 = document.getElementById('eb1');
+  const eb2 = document.getElementById('eb2');
+  const EA = document.getElementById('EA');
+  const EB = document.getElementById('EB');
+  const presetNote = document.getElementById('presetNote');
+
+  // Label inputs
+  const labR1 = document.getElementById('labR1');
+  const labR2 = document.getElementById('labR2');
+  const labC1 = document.getElementById('labC1');
+  const labC2 = document.getElementById('labC2');
+
+  // ---------- Preset buttons ----------
+  function drawPresets(){
+    presetBar.innerHTML = '';
+    Object.entries(PRESETS).forEach(([k,v])=>{
+      const b = document.createElement('button');
+      b.textContent = v.label; b.className = (activePreset===k? '' : 'secondary');
+      b.onclick = ()=>{ activePreset = k; matrix = JSON.parse(JSON.stringify(v.m)); drawAll(); showPresetNote(); };
+      presetBar.appendChild(b);
+    });
+    const resetBtn = document.createElement('button');
+    resetBtn.textContent = 'Reset'; resetBtn.className = 'secondary';
+    resetBtn.onclick = ()=>{ activePreset=''; matrix = [ [ {A:0,B:0},{A:0,B:0} ], [ {A:0,B:0},{A:0,B:0} ] ]; drawAll(); hidePresetNote(); };
+    presetBar.appendChild(resetBtn);
+
+    const randBtn = document.createElement('button');
+    randBtn.textContent = 'Randomize'; randBtn.className = 'ghost';
+    randBtn.onclick = ()=>{ activePreset=''; for(let i=0;i<2;i++)for(let j=0;j<2;j++){matrix[i][j].A = Math.round((Math.random()*8-4)*10)/10; matrix[i][j].B = Math.round((Math.random()*8-4)*10)/10;} drawAll(); hidePresetNote(); };
+    presetBar.appendChild(randBtn);
+  }
+
+  // ---------- Matrix editor ----------
+  function cellEditor(i,j){
+    const cell = document.createElement('div');
+    cell.className = 'pair';
+    const aLabel = document.createElement('label'); aLabel.textContent='A';
+    const a = document.createElement('input'); a.type='number'; a.value = matrix[i][j].A; a.oninput=()=>{matrix[i][j].A = num(a.value); drawAll()};
+    const comma = document.createElement('span'); comma.textContent=',';
+    const bLabel = document.createElement('label'); bLabel.textContent='B';
+    const b = document.createElement('input'); b.type='number'; b.value = matrix[i][j].B; b.oninput=()=>{matrix[i][j].B = num(b.value); drawAll()};
+    cell.append(aLabel,a,comma,bLabel,b);
+    return cell;
+  }
+
+  function drawMatrix(){
+    for (const el of matrixGrid.querySelectorAll('.cell')) { el.classList.remove('best','eq'); }
+    const map = { '0-0':[0,0], '0-1':[0,1], '1-0':[1,0], '1-1':[1,1] };
+    Object.entries(map).forEach(([key,[i,j]])=>{
+      const el = matrixGrid.querySelector(`[data-cell="${key}"]`);
+      el.innerHTML = '';
+      el.appendChild(cellEditor(i,j));
+    });
+  }
+
+  // ---------- Game logic ----------
+  function bestResponses(m){
+    const A_given_B = [0,0];
+    for(let j=0;j<2;j++){
+      const a0=m[0][j].A, a1=m[1][j].A;
+      A_given_B[j] = a0>a1?0: a1>a0?1: -1;
+    }
+    const B_given_A = [0,0];
+    for(let i=0;i<2;i++){
+      const b0=m[i][0].B, b1=m[i][1].B;
+      B_given_A[i] = b0>b1?0: b1>b0?1: -1;
+    }
+    return {A_given_B,B_given_A};
+  }
+  function pureNash(m){
+    const {A_given_B,B_given_A}=bestResponses(m);
+    const out=[];
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
+      const aBR=(A_given_B[j]===-1)||(A_given_B[j]===i);
+      const bBR=(B_given_A[i]===-1)||(B_given_A[i]===j);
+      if(aBR&&bBR) out.push([i,j]);
+    }
+    return out;
+  }
+  function mixedNash2x2(m){
+    const a11=m[0][0].A, a12=m[0][1].A, a21=m[1][0].A, a22=m[1][1].A;
+    const b11=m[0][0].B, b12=m[0][1].B, b21=m[1][0].B, b22=m[1][1].B;
+    const denomQ=(a11-a12-a21+a22), denomP=(b11-b12-b21+b22);
+    let q=(a22-a12)/(denomQ||NaN), p=(b22-b21)/(denomP||NaN);
+    if(!(Number.isFinite(p)&&Number.isFinite(q))) return null;
+    p=clamp01(p); q=clamp01(q);
+    // Expected payoffs for display
+    const EA_row1=q*a11+(1-q)*a12, EA_row2=q*a21+(1-q)*a22;
+    const EB_col1=p*b11+(1-p)*b21, EB_col2=p*b12+(1-p)*b22;
+    const EA=Math.max(EA_row1,EA_row2), EB=Math.max(EB_col1,EB_col2);
+    return {p,q,EA,EB};
+  }
+
+  // ---------- Analysis UI ----------
+  function drawAnalysis(){
+    // mark best responses and equilbria
+    const {A_given_B,B_given_A}=bestResponses(matrix);
+    for(let i=0;i<2;i++){
+      for(let j=0;j<2;j++){
+        const el = matrixGrid.querySelector(`[data-cell="${i}-${j}"]`);
+        const aBR=(A_given_B[j]===-1)||(A_given_B[j]===i);
+        const bBR=(B_given_A[i]===-1)||(B_given_A[i]===j);
+        if(aBR||bBR) el.classList.add('best');
+        if(aBR&&bBR) el.classList.add('eq');
+      }
+    }
+
+    const pures = pureNash(matrix);
+    const mixed = mixedNash2x2(matrix);
+    const listPure = pures.length? pures.map(([i,j])=>`(R${i+1}, C${j+1})`).join(', ') : 'None';
+
+    analysis.innerHTML = `
+      <div class="note" style="margin-bottom:10px">
+        <div><b>Pure NE:</b> ${listPure}</div>
+        <div style="margin-top:6px"><b>Mixed NE (2×2):</b> ${mixed? `A plays R1 with <b>${(mixed.p*100).toFixed(1)}%</b>, B plays C1 with <b>${(mixed.q*100).toFixed(1)}%</b>. Expected payoffs ≈ A <b>${mixed.EA.toFixed(2)}</b>, B <b>${mixed.EB.toFixed(2)}</b>` : '— (not applicable or undefined)'}</div>
+      </div>
+    `;
+
+    updateMixer();
+  }
+
+  // ---------- Mixer ----------
+  function updateMixer(){
+    const p = parseFloat(pRange.value), q = parseFloat(qRange.value);
+    pVal.textContent = Math.round(p*100)+"%"; qVal.textContent = Math.round(q*100)+"%";
+
+    const a11=matrix[0][0].A, a12=matrix[0][1].A, a21=matrix[1][0].A, a22=matrix[1][1].A;
+    const b11=matrix[0][0].B, b12=matrix[0][1].B, b21=matrix[1][0].B, b22=matrix[1][1].B;
+
+    const EA_R1 = q*a11 + (1-q)*a12; const EA_R2 = q*a21 + (1-q)*a22;
+    const EB_C1 = p*b11 + (1-p)*b21; const EB_C2 = p*b12 + (1-p)*b22;
+
+    ea1.textContent = EA_R1.toFixed(2); ea2.textContent = EA_R2.toFixed(2);
+    eb1.textContent = EB_C1.toFixed(2); eb2.textContent = EB_C2.toFixed(2);
+
+    const EAo = p*EA_R1 + (1-p)*EA_R2; const EBo = q*EB_C1 + (1-q)*EB_C2;
+    EA.textContent = EAo.toFixed(2); EB.textContent = EBo.toFixed(2);
+  }
+
+  pRange.addEventListener('input', updateMixer);
+  qRange.addEventListener('input', updateMixer);
+
+  // ---------- Labels ----------
+  [labR1,labR2,labC1,labC2].forEach((el)=>{
+    el.addEventListener('input', ()=>{
+      labels.R1 = labR1.value; labels.R2 = labR2.value; labels.C1 = labC1.value; labels.C2 = labC2.value;
+    });
+  });
+
+  // ---------- Preset note ----------
+  function showPresetNote(){ presetNote.style.display='block'; presetNote.textContent = PRESETS[activePreset]?.note || ''; }
+  function hidePresetNote(){ presetNote.style.display='none'; }
+
+  // ---------- Draw all ----------
+  function drawAll(){ drawMatrix(); drawAnalysis(); }
+
+  drawPresets(); drawAll();
+  </script>
+</body>
+</html>
