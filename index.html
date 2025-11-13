@@ -71,7 +71,11 @@
             <div class="cell" data-cell="1-0"></div>
             <div class="cell" data-cell="1-1"></div>
           </div>
-
+          <p class="small">
+  This table shows what each player gets for every combination of choices.
+  Each cell has two numbers: the first is Player A’s result, the second is Player B’s.
+  You can change the numbers to create your own game.
+</p>
           <div class="labels" style="margin-top:10px">
             <div><span class="small">R1 label</span><input id="labR1" value="Top"></div>
             <div><span class="small">R2 label</span><input id="labR2" value="Bottom"></div>
@@ -86,6 +90,11 @@
 
           <h3 style="margin:18px 0 8px">Analysis</h3>
           <div id="analysis"></div>
+          <p class="small">
+  Here the site checks which choices are “best responses” for each player and
+  whether there is a Nash equilibrium. A Nash equilibrium is a situation where
+  neither player can do better by changing their choice alone.
+</p>
         </div>
       </section>
 
@@ -93,7 +102,11 @@
       <aside class="card">
         <div class="inner">
           <h3 style="margin:0 0 8px">Strategy Mixer</h3>
-          <p class="small">Choose hypothetical mixed strategies and compare expected payoffs.</p>
+          <p class="small"><p class="small">
+  These sliders show what happens if players mix between their choices instead of
+  always picking the same one. The numbers below show the average result each player
+  can expect if they use those probabilities.
+</p>
           <div>
             <div class="small">p = P(A plays R1): <span id="pVal">50%</span></div>
             <input type="range" min="0" max="1" step="0.01" value="0.5" id="pRange" class="slider" />
